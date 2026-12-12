@@ -17,10 +17,10 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
   // Nhà cung cấp AI mặc định: "gemini" | "groq" | "xiaozhi-ws"
   provider: "gemini",
 
-  // Cấu hình Google Gemini (Lấy key tại: https://aistudio.google.com/apikey)
+  // Cấu hình Google Gemini
   gemini: {
-    apiKey: "DIEN_GEMINI_API_KEY_CUA_BAN_VAO_DAY",
-    model: "gemini-2.5-flash",
+    apiKey: "AQ.Ab8RN6IsxWWRqPY85lXYBLEvIf2ymgxjfOYotyudtwMceAJAHw",
+    model: "gemini-3-flash-preview",
     enableGoogleSearch: true // Bật tìm kiếm web thời gian thực cho Gemini
   },
 
@@ -54,7 +54,7 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
         title: "Nơi Này Có Anh",
         artist: "Sơn Tùng M-TP",
         nctUrl: "https://www.nhaccuatui.com/bai-hat/noi-nay-co-anh-son-tung-m-tp.1234567890.html",
-        directUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" // Fallback stream demo mượt mà
+        directUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
       },
       {
         title: "Lofi Chill Thư Giãn Làm Việc",
