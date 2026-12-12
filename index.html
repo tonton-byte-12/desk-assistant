@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Desk Assistant</title>
+  <link rel="manifest" href="manifest.json" />
+  <!-- Leaflet CSS cho Bản đồ & Chỉ đường -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-container state-idle emotion-neutral">
+    
+    <!-- Thanh trạng thái trên cùng -->
+    <header class="top-bar">
+      <div class="clock-group">
+        <div id="clock-time" class="clock-time">00:00</div>
+        <div id="clock-date" class="clock-date">Đang tải ngày...</div>
+      </div>
+      <div class="status-pill" id="status-pill">
+        <span class="status-dot"></span>
+        <span id="status-text">Sẵn sàng</span>
+      </div>
+    </header>
+
+    <!-- Khu vực chính: Gương mặt biểu cảm -->
+    <main class="face-stage" id="face-stage" title="Chạm vào mặt để tương tác">
+      <div class="face-wrapper" id="face-wrapper">
+        <!-- Lông mày -->
+        <div class="brows">
+          <div class="brow brow-left"></div>
+          <div class="brow brow-right"></div>
+        </div>
+
+        <!-- Đôi mắt -->
+        <div class="eyes">
+          <div class="eye eye-left">
+            <div class="pupil">
+              <div class="eye-shine"></div>
+            </div>
+            <div class="eyelid-top"></div>
+            <div class="eyelid-bottom"></div>
+            <div class="eye-heart">❤</div>
+          </div>
+          <div class="eye eye-right">
+            <div class="pupil">
+              <div class="eye-shine"></div>
+            </div>
+            <div class="eyelid-top"></div>
+            <div class="eyelid-bottom"></div>
+            <div class="eye-heart">❤</div>
+          </div>
+        </div>
+
+        <!-- Má hồng -->
+        <div class="cheeks">
+          <div class="cheek cheek-left"></div>
+          <div class="cheek cheek-right"></div>
+        </div>
+
+        <!-- Miệng biểu cảm -->
+        <div class="mouth-box">
+          <div class="mouth" id="mouth"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Khung hiển thị hội thoại -->
+    <section class="chat-panel" id="chat-panel">
+      <div class="chat-messages" id="chat-messages">
+        <div class="msg msg-assistant">Xin chào! Chạm vào nút Mic hoặc nhập tin nhắn bên dưới để trò chuyện nhé.</div>
+      </div>
+    </section>
+
+    <!-- Thanh điều khiển dưới cùng -->
+    <footer class="bottom-dock">
+      <form id="chat-form" class="input-bar" autocomplete="off">
+        <button type="button" id="btn-mic" class="btn-icon btn-mic" aria-label="Nói chuyện">
+          <span class="mic-icon">🎤</span>
+        </button>
+        <input 
+          type="text" 
+          id="chat-input" 
+          placeholder="Nhập tin nhắn hoặc lệnh (vd: mở nhạc, chỉ đường...)" 
+          autocomplete="off"
+        />
+        <button type="submit" id="btn-send" class="btn-icon btn-send" aria-label="Gửi">➤</button>
+        <button type="button" id="btn-menu" class="btn-icon btn-menu" aria-label="Menu tiện ích">☰</button>
+      </form>
+    </footer>
+
+    <!-- Modal / Drawer Menu Tiện ích -->
+    <div id="menu-drawer" class="drawer hidden">
+      <div class="drawer-backdrop" id="drawer-backdrop"></div>
+      <div class="drawer-content">
+        <div class="drawer-header">
+          <h3 id="assistant-title-display">Desk Assistant</h3>
+          <button id="btn-close-menu" class="btn-close">✕</button>
+        </div>
+
+        <!-- Trình phát nhạc Nhaccuatui -->
+        <div class="card music-card">
+          <div class="card-title">
+            <span>🎵 Trình phát nhạc (Nhaccuatui)</span>
+            <span id="nct-mode-badge" class="badge">Sẵn sàng</span>
+          </div>
+          <div class="track-info">
+            <div id="track-title" class="track-title">Chưa chọn bài hát</div>
+            <div id="track-artist" class="track-artist">Nhaccuatui</div>
+          </div>
+          
+          <div class="music-controls">
+            <button id="btn-prev" class="btn-ctrl" title="Bài trước">⏮</button>
+            <button id="btn-play-pause" class="btn-ctrl btn-play" title="Phát / Tạm dừng">▶</button>
+            <button id="btn-next" class="btn-ctrl" title="Bài tiếp">⏭</button>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.8" title="Âm lượng" />
+          </div>
+
+          <div class="nct-search-row">
+            <input type="text" id="nct-search-input" placeholder="Tìm bài hát hoặc dán link NCT..." />
+            <button id="btn-nct-search" class="btn-small">Tìm/Phát</button>
+          </div>
+
+          <ul id="playlist-list" class="playlist-list"></ul>
+          <div id="nct-embed-container" class="nct-embed-container hidden"></div>
+          <div id="nct-notice" class="nct-notice"></div>
+        </div>
+
+        <!-- Tiện ích nhanh -->
+        <div class="quick-actions">
+          <button id="btn-toggle-map" class="action-btn">🗺️ Bản đồ & Chỉ đường</button>
+          <button id="btn-toggle-sleep" class="action-btn">😴 Ngủ / Thức</button>
+          <button id="btn-toggle-tts" class="action-btn">🔊 Giọng nói: Bật</button>
+          <button id="btn-fullscreen" class="action-btn">⛶ Toàn màn hình</button>
+          <button id="btn-clear-chat" class="action-btn">🗑️ Xóa hội thoại</button>
+          <button id="btn-admin-unlock" class="action-btn">🔒 Quản trị</button>
+        </div>
+
+        <!-- Khu vực Admin ẩn/khóa PIN -->
+        <div id="admin-panel" class="card admin-panel hidden">
+          <div class="card-title">⚙️ Thông số hệ thống (Chỉ xem / Admin)</div>
+          <p class="admin-info" id="admin-config-summary"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Bản đồ & Chỉ đường -->
+    <div id="map-modal" class="drawer hidden">
+      <div class="drawer-backdrop" id="map-backdrop"></div>
+      <div class="drawer-content map-drawer-content">
+        <div class="drawer-header">
+          <h3>🗺️ Bản đồ & Chỉ đường</h3>
+          <button id="btn-close-map" class="btn-close">✕</button>
+        </div>
+        <div class="map-search-bar">
+          <input type="text" id="map-dest-input" placeholder="Nhập điểm đến (vd: Chợ Bến Thành)..." />
+          <button id="btn-route" class="btn-small">Chỉ đường</button>
+        </div>
+        <div id="route-summary" class="route-summary"></div>
+        <div id="leaflet-map" class="leaflet-map"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Audio element ẩn cho trình phát nhạc -->
+  <audio id="audio-player" preload="none" crossorigin="anonymous"></audio>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Module Nhaccuatui -->
+  <script src="nhaccuatui.js"></script>
+  <!-- Logic chính -->
+  <script src="app.js"></script>
+</body>
+</html>
