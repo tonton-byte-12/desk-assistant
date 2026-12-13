@@ -1,11 +1,9 @@
 /**
  * ============================================================================
  * 1. KHU VỰC CẤU HÌNH CỨNG SẴN (ZERO-SETUP CHO NGƯỜI DÙNG CUỐI)
- * Chỉnh sửa trực tiếp tại đây trên GitHub trước khi bật GitHub Pages.
  * ============================================================================
  */
 const HARDCODED_CONFIG = {
-  // Thông tin trợ lý & cài đặt nhân vật
   assistantName: "Nova",
   personality: "Thông minh, thân thiện, ngắn gọn, hài hước nhẹ nhàng và tinh tế.",
   systemPrompt: `Bạn là trợ lý bàn làm việc thông minh tên là Nova.
@@ -14,23 +12,19 @@ QUAN TRỌNG: Luôn bắt đầu mỗi câu trả lời bằng ĐÚNG MỘT th�
 [neutral], [happy], [sad], [angry], [surprised], [love], [confused]
 Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào?`,
 
-  // Nhà cung cấp AI mặc định: "gemini" | "groq" | "xiaozhi-ws"
   provider: "gemini",
 
-  // Cấu hình Google Gemini
   gemini: {
     apiKey: "AQ.Ab8RN6IsxWWRqPY85lXYBLEvIf2ymgxjfOYotyudtwMceAJAHw",
     model: "gemini-3-flash-preview",
-    enableGoogleSearch: true // Bật tìm kiếm web thời gian thực cho Gemini
+    enableGoogleSearch: true
   },
 
-  // Cấu hình Groq (dự phòng)
   groq: {
     apiKey: "DIEN_GROQ_API_KEY_CUA_BAN_VAO_DAY",
     model: "llama-3.3-70b-versatile"
   },
 
-  // Cấu hình Xiaozhi / WebSocket (tùy chọn nếu đổi provider sang "xiaozhi-ws")
   xiaozhi: {
     otaUrl: "https://api.tenclass.net/xiaozhi/ota/",
     wsUrl: "wss://api.tenclass.net/xiaozhi/v1/",
@@ -39,15 +33,13 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     clientId: "desk-assistant-web-01"
   },
 
-  // Tính năng & giọng đọc mặc định
-  ttsEnabled: true,          // Đọc giọng nói tiếng Việt
-  ttsRate: 1.05,           // Tốc độ đọc (0.8 - 1.4)
-  ttsPitch: 1.05,          // Cao độ giọng (0.8 - 1.3)
-  wakeLockEnabled: true,     // Giữ sáng màn hình khi mở web
-  adminPin: "1234",          // Mã PIN mở bảng thông tin quản trị trong Menu
-  maxHistoryTurns: 10,       // Số lượt hội thoại ghi nhớ trong phiên
+  ttsEnabled: true,
+  ttsRate: 1.05,
+  ttsPitch: 1.05,
+  wakeLockEnabled: true,
+  adminPin: "1234",
+  maxHistoryTurns: 10,
 
-  // Cấu hình Nhaccuatui mặc định
   nhaccuatui: {
     corsProxyUrl: "",
     defaultPlaylist: [
@@ -80,17 +72,16 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
  */
 (() => {
   const state = {
-    mode: "idle", // idle | listening | thinking | speaking | sleeping
-    emotion: "neutral", // neutral | happy | sad | angry | surprised | love | confused
+    mode: "idle",
+    emotion: "neutral",
     ttsEnabled: HARDCODED_CONFIG.ttsEnabled,
-    history: [], // Lưu lịch sử hội thoại phiên hiện tại
+    history: [],
     userCoords: null,
     mapInstance: null,
     routeLayer: null,
     wakeLock: null
   };
 
-  // DOM Elements
   const appEl = document.getElementById("app");
   const statusTextEl = document.getElementById("status-text");
   const clockTimeEl = document.getElementById("clock-time");
@@ -104,7 +95,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
   const menuDrawerEl = document.getElementById("menu-drawer");
   const mapModalEl = document.getElementById("map-modal");
 
-  // Khởi tạo trình phát nhạc Nhaccuatui
   const nctPlayer = new window.NhacCuaTuiPlayer({
     audioElement: document.getElementById("audio-player"),
     defaultTracks: HARDCODED_CONFIG.nhaccuatui.defaultPlaylist,
@@ -116,9 +106,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     }
   });
 
-  /**
-   * Cập nhật trạng thái vận hành & biểu cảm
-   */
   function setMode(newMode) {
     state.mode = newMode;
     appEl.classList.remove("state-idle", "state-listening", "state-thinking", "state-speaking", "state-sleeping");
@@ -142,9 +129,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     appEl.classList.add(`emotion-${chosen}`);
   }
 
-  /**
-   * Nhận diện nhanh cảm xúc từ câu nói người dùng trước khi AI trả lời
-   */
   function detectUserEmotion(text) {
     const t = text.toLowerCase();
     if (/(yêu|thích|tuyệt vời|cảm ơn|thương|dễ thương|xinh)/.test(t)) return "love";
@@ -156,9 +140,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     return "neutral";
   }
 
-  /**
-   * Bóc tách thẻ cảm xúc [emotion] ở đầu phản hồi của AI
-   */
   function parseEmotionTag(rawText) {
     const match = rawText.trim().match(/^\[(neutral|happy|sad|angry|surprised|love|confused)\]\s*/i);
     if (match) {
@@ -173,9 +154,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     };
   }
 
-  /**
-   * Đồng hồ thời gian thực
-   */
   function updateClock() {
     const now = new Date();
     clockTimeEl.textContent = now.toLocaleTimeString("vi-VN", {
@@ -192,9 +170,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
   setInterval(updateClock, 1000);
   updateClock();
 
-  /**
-   * Giữ sáng màn hình (Screen Wake Lock API)
-   */
   async function requestWakeLock() {
     if (!HARDCODED_CONFIG.wakeLockEnabled || !("wakeLock" in navigator)) return;
     try {
@@ -207,9 +182,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     if (document.visibilityState === "visible") requestWakeLock();
   });
 
-  /**
-   * Co giãn gương mặt thông minh khi bật bàn phím ảo trên điện thoại
-   */
   function handleViewportResize() {
     if (!window.visualViewport) return;
     const isKeyboardOpen = window.visualViewport.height < window.innerHeight * 0.78;
@@ -224,9 +196,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     setTimeout(() => appEl.classList.remove("keyboard-open"), 150);
   });
 
-  /**
-   * Chuyển động mắt nhẹ theo chuột / chạm
-   */
   document.addEventListener("pointermove", (e) => {
     if (state.mode === "sleeping") return;
     const pupils = document.querySelectorAll(".pupil");
@@ -237,9 +206,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     });
   });
 
-  /**
-   * Hiển thị tin nhắn lên khung hội thoại
-   */
   function appendMessage(role, text) {
     const div = document.createElement("div");
     div.className = `msg msg-${role}`;
@@ -248,9 +214,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     chatPanelEl.scrollTop = chatPanelEl.scrollHeight;
   }
 
-  /**
-   * Đọc giọng nói tiếng Việt (Web Speech Synthesis)
-   */
   function speakText(text) {
     if (!state.ttsEnabled || !("speechSynthesis" in window)) {
       setMode("idle");
@@ -283,9 +246,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     window.speechSynthesis.speak(utterance);
   }
 
-  /**
-   * Nhận diện giọng nói tiếng Việt (Web Speech Recognition)
-   */
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   if (SpeechRecognition) {
@@ -462,9 +422,119 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
 
   /**
    * ============================================================================
-   * 5. GỌI AI API (GEMINI / GROQ / XIAOZHI WEBSOCKET)
+   * 5. TỰ CHỌN MODEL & GỌI AI API (GEMINI / GROQ / XIAOZHI)
    * ============================================================================
    */
+  const GEMINI_MODEL_CANDIDATES = {
+    fast: ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3-flash-preview"],
+    balanced: ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.5-flash-lite"],
+    deep: ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.1-pro-preview"]
+  };
+
+  function pickGeminiModels(userText) {
+    const t = (userText || "").trim();
+    const isComplex =
+      t.length > 140 ||
+      /(phân tích|so sánh|giải thích chi tiết|viết code|lập trình|tại sao|chứng minh|tổng hợp|kế hoạch)/i.test(t);
+    const isQuick =
+      t.length <= 35 &&
+      /^(hi|hello|chào|ơi|mấy giờ|thời tiết|giá|bài tiếp|dừng)/i.test(t);
+
+    const configuredModel = HARDCODED_CONFIG.gemini?.model;
+    let list;
+
+    if (isComplex) {
+      list = [...GEMINI_MODEL_CANDIDATES.deep];
+    } else if (isQuick) {
+      list = [...GEMINI_MODEL_CANDIDATES.fast];
+    } else {
+      list = [...GEMINI_MODEL_CANDIDATES.balanced];
+    }
+
+    if (configuredModel && !list.includes(configuredModel)) {
+      list.unshift(configuredModel);
+    }
+
+    return [...new Set(list)];
+  }
+
+  async function callSingleGeminiModel({ apiKey, model, enableGoogleSearch, systemInstruction, contents }) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const payload = {
+      systemInstruction: {
+        parts: [{ text: systemInstruction }]
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 450
+      }
+    };
+
+    if (enableGoogleSearch) {
+      payload.tools = [{ google_search: {} }];
+    }
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data?.error?.message || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+
+    const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
+    if (!reply) {
+      throw new Error("Phản hồi rỗng từ model");
+    }
+    return reply;
+  }
+
+  async function queryGeminiWithAutoModel(userText, fullSystemPrompt, history) {
+    const { apiKey, enableGoogleSearch } = HARDCODED_CONFIG.gemini;
+    if (!apiKey || apiKey.includes("DIEN_GEMINI")) {
+      return "[confused] Bạn chưa điền Gemini API Key trong HARDCODED_CONFIG của file app.js.";
+    }
+
+    const contents = history.map((item) => ({
+      role: item.role === "user" ? "user" : "model",
+      parts: [{ text: item.text }]
+    }));
+
+    const candidateModels = pickGeminiModels(userText);
+    let lastError = null;
+
+    for (const modelName of candidateModels) {
+      try {
+        return await callSingleGeminiModel({
+          apiKey,
+          model: modelName,
+          enableGoogleSearch,
+          systemInstruction: fullSystemPrompt,
+          contents
+        });
+      } catch (err) {
+        lastError = err;
+        const msg = String(err?.message || "");
+        if (err?.status === 401 || /ACCESS_TOKEN_TYPE_UNSUPPORTED|API key not valid/i.test(msg)) {
+          break;
+        }
+        console.warn(`Model ${modelName} lỗi, thử model tiếp theo:`, msg);
+      }
+    }
+
+    throw lastError || new Error("Không thể kết nối tới Gemini API.");
+  }
+
   async function queryAI(userText) {
     const nowStr = new Date().toLocaleString("vi-VN", {
       weekday: "long",
@@ -492,51 +562,10 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
 
     const provider = HARDCODED_CONFIG.provider;
 
-    // --- 1. GOOGLE GEMINI API ---
     if (provider === "gemini") {
-      const { apiKey, model, enableGoogleSearch } = HARDCODED_CONFIG.gemini;
-      if (!apiKey || apiKey.includes("DIEN_GEMINI")) {
-        return "[confused] Bạn chưa điền Gemini API Key trong HARDCODED_CONFIG của file app.js.";
-      }
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const contents = state.history.map((item) => ({
-        role: item.role === "user" ? "user" : "model",
-        parts: [{ text: item.text }]
-      }));
-
-      const payload = {
-        systemInstruction: {
-          parts: [{ text: fullSystemPrompt }]
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 450
-        }
-      };
-
-      if (enableGoogleSearch) {
-        payload.tools = [{ google_search: {} }];
-      }
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
-      }
-
-      const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
-      return reply || "[confused] Mình chưa nhận được phản hồi rõ ràng.";
+      return await queryGeminiWithAutoModel(userText, fullSystemPrompt, state.history);
     }
 
-    // --- 2. GROQ API ---
     if (provider === "groq") {
       const { apiKey, model } = HARDCODED_CONFIG.groq;
       if (!apiKey || apiKey.includes("DIEN_GROQ")) {
@@ -570,7 +599,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
       return data?.choices?.[0]?.message?.content || "[confused] Không có dữ liệu trả về.";
     }
 
-    // --- 3. XIAOZHI WEBSOCKET ---
     if (provider === "xiaozhi-ws") {
       return await sendToXiaozhiWs(userText);
     }
@@ -655,9 +683,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     });
   }
 
-  /**
-   * Luồng xử lý chính khi người dùng gửi tin nhắn hoặc nói
-   */
   async function handleUserMessage(rawText) {
     const text = (rawText || "").trim();
     if (!text) return;
@@ -795,7 +820,7 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
       document.getElementById("admin-config-summary").textContent =
         `Trợ lý: ${HARDCODED_CONFIG.assistantName}\n` +
         `AI Provider: ${HARDCODED_CONFIG.provider}\n` +
-        `Model: ${HARDCODED_CONFIG[HARDCODED_CONFIG.provider]?.model || "N/A"}\n` +
+        `Model mặc định: ${HARDCODED_CONFIG.gemini.model} (Tự động chọn theo câu hỏi)\n` +
         `Google Search: ${HARDCODED_CONFIG.gemini.enableGoogleSearch ? "Bật" : "Tắt"}`;
     } else if (pin !== null) {
       alert("Sai mã PIN!");
