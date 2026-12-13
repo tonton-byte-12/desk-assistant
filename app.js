@@ -12,7 +12,7 @@ QUAN TRỌNG: Luôn bắt đầu mỗi câu trả lời bằng ĐÚNG MỘT th�
 [neutral], [happy], [sad], [angry], [surprised], [love], [confused]
 Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào?`,
 
-  // Chuyển sang "groq" để chạy ngay trên web
+  // Chạy bằng Groq
   provider: "groq",
 
   gemini: {
@@ -22,7 +22,7 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
   },
 
   groq: {
-    apiKey: "Gsk_7QZOuhqdplw1nHC4dRClWGdyb3FYQ58tVUgBiCH8unjF6ZefzjQL",
+    apiKey: "Gsk_xsEufvRZ5g6Mu0UTc07tWGdyb3FYs7rgbf5Jm41Vt0yldoA7i3ES",
     model: "llama-3.3-70b-versatile"
   },
 
