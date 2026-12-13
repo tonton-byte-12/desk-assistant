@@ -1,11 +1,11 @@
 /**
  * ============================================================================
  * 1. KHU VỰC CẤU HÌNH CỨNG SẴN (ZERO-SETUP CHO NGƯỜI DÙNG CUỐI)
- * Điền thông tin của bạn tại đây trước khi đẩy lên GitHub Pages.
+ * Chỉnh sửa trực tiếp tại đây trên GitHub trước khi bật GitHub Pages.
  * ============================================================================
  */
 const HARDCODED_CONFIG = {
-  // Thông tin trợ lý
+  // Thông tin trợ lý & cài đặt nhân vật
   assistantName: "Nova",
   personality: "Thông minh, thân thiện, ngắn gọn, hài hước nhẹ nhàng và tinh tế.",
   systemPrompt: `Bạn là trợ lý bàn làm việc thông minh tên là Nova.
@@ -24,31 +24,32 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     enableGoogleSearch: true // Bật tìm kiếm web thời gian thực cho Gemini
   },
 
-  // Cấu hình Groq (Lấy key tại: https://console.groq.com/keys)
+  // Cấu hình Groq (dự phòng)
   groq: {
     apiKey: "DIEN_GROQ_API_KEY_CUA_BAN_VAO_DAY",
     model: "llama-3.3-70b-versatile"
   },
 
-  // Cấu hình Xiaozhi / WebSocket (Nếu dùng provider: "xiaozhi-ws")
+  // Cấu hình Xiaozhi / WebSocket (tùy chọn nếu đổi provider sang "xiaozhi-ws")
   xiaozhi: {
     otaUrl: "https://api.tenclass.net/xiaozhi/ota/",
     wsUrl: "wss://api.tenclass.net/xiaozhi/v1/",
+    token: "",
     deviceId: "00:11:22:33:44:55",
     clientId: "desk-assistant-web-01"
   },
 
-  // Tính năng mặc định
+  // Tính năng & giọng đọc mặc định
   ttsEnabled: true,          // Đọc giọng nói tiếng Việt
+  ttsRate: 1.05,           // Tốc độ đọc (0.8 - 1.4)
+  ttsPitch: 1.05,          // Cao độ giọng (0.8 - 1.3)
   wakeLockEnabled: true,     // Giữ sáng màn hình khi mở web
   adminPin: "1234",          // Mã PIN mở bảng thông tin quản trị trong Menu
   maxHistoryTurns: 10,       // Số lượt hội thoại ghi nhớ trong phiên
 
   // Cấu hình Nhaccuatui mặc định
   nhaccuatui: {
-    // Tùy chọn: Proxy vượt CORS nếu bạn có Cloudflare Worker (để trống sẽ tự dùng Embed NCT khi cần)
     corsProxyUrl: "",
-    // Danh sách nhạc mặc định hiển thị sẵn trong trình phát
     defaultPlaylist: [
       {
         title: "Nơi Này Có Anh",
@@ -84,7 +85,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     ttsEnabled: HARDCODED_CONFIG.ttsEnabled,
     history: [], // Lưu lịch sử hội thoại phiên hiện tại
     userCoords: null,
-    ws: null,
     mapInstance: null,
     routeLayer: null,
     wakeLock: null
@@ -260,12 +260,11 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     window.speechSynthesis.cancel();
     nctPlayer.pauseForVoice();
 
-    // Loại bỏ markdown cơ bản trước khi đọc
     const cleanSpeech = text.replace(/[*#_`~]/g, "");
     const utterance = new SpeechSynthesisUtterance(cleanSpeech);
     utterance.lang = "vi-VN";
-    utterance.rate = 1.05;
-    utterance.pitch = 1.05;
+    utterance.rate = HARDCODED_CONFIG.ttsRate || 1.05;
+    utterance.pitch = HARDCODED_CONFIG.ttsPitch || 1.05;
 
     const voices = window.speechSynthesis.getVoices();
     const viVoice = voices.find((v) => v.lang.includes("vi"));
@@ -362,7 +361,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
 
   async function fetchWeatherContext() {
     const coords = await getUserLocation();
-    // Mặc định TP.HCM nếu người dùng từ chối cấp quyền vị trí
     const lat = coords ? coords.lat : 10.7769;
     const lon = coords ? coords.lon : 106.7009;
     const placeLabel = coords ? "vị trí hiện tại của bạn" : "TP. Hồ Chí Minh (mặc định)";
@@ -414,20 +412,17 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
   async function handleLocalCommands(text) {
     const t = text.toLowerCase().trim();
 
-    // Xóa lịch sử hội thoại
     if (/^(xóa lịch sử|xóa hội thoại|quên hết đi|reset chat)/.test(t)) {
       state.history = [];
       chatMessagesEl.innerHTML = "";
       return "[happy] Mình đã xóa sạch trí nhớ cuộc trò chuyện vừa rồi. Chúng ta bắt đầu lại nhé!";
     }
 
-    // Chế độ ngủ
     if (/^(đi ngủ|ngủ đi|tắt mắt|sleep)/.test(t)) {
       setMode("sleeping");
       return "[neutral] Chúc bạn làm việc hiệu quả, mình chợp mắt một chút đây. Chạm vào mình khi cần nhé!";
     }
 
-    // Điều khiển nhạc Nhaccuatui
     if (/^(dừng nhạc|tắt nhạc|tạm dừng nhạc)/.test(t)) {
       nctPlayer.audio.pause();
       nctPlayer._clearEmbed();
@@ -453,7 +448,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
       }
     }
 
-    // Chỉ đường / Bản đồ
     const routeMatch = text.match(/^(?:chỉ đường(?: đến| tới)?|tìm đường(?: đến| tới)?|mở bản đồ)\s*(.*)$/i);
     if (routeMatch) {
       const dest = routeMatch[1].trim();
@@ -481,7 +475,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
       minute: "2-digit"
     });
 
-    // Bơm dữ liệu thời gian thực có chọn lọc để giữ tốc độ cao
     let liveContext = `[Thời gian hiện tại: ${nowStr}]`;
     if (/(thời tiết|nhiệt độ|mưa|nắng|lạnh|nóng)/i.test(userText)) {
       liveContext += "\n" + (await fetchWeatherContext());
@@ -492,7 +485,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
 
     const fullSystemPrompt = `${HARDCODED_CONFIG.systemPrompt}\nTên trợ lý: ${HARDCODED_CONFIG.assistantName}.\nTính cách: ${HARDCODED_CONFIG.personality}\n${liveContext}`;
 
-    // Lưu tin nhắn người dùng vào lịch sử
     state.history.push({ role: "user", text: userText });
     if (state.history.length > HARDCODED_CONFIG.maxHistoryTurns * 2) {
       state.history = state.history.slice(-HARDCODED_CONFIG.maxHistoryTurns * 2);
@@ -507,7 +499,7 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
         return "[confused] Bạn chưa điền Gemini API Key trong HARDCODED_CONFIG của file app.js.";
       }
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const contents = state.history.map((item) => ({
         role: item.role === "user" ? "user" : "model",
         parts: [{ text: item.text }]
@@ -586,14 +578,12 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     return "[confused] Nhà cung cấp AI chưa được cấu hình đúng.";
   }
 
-  /**
-   * Kết nối Xiaozhi WebSocket nếu người dùng chọn provider: "xiaozhi-ws"
-   */
   function sendToXiaozhiWs(text) {
     return new Promise((resolve) => {
-      const { wsUrl, deviceId, clientId } = HARDCODED_CONFIG.xiaozhi;
+      const { wsUrl, token, deviceId, clientId } = HARDCODED_CONFIG.xiaozhi;
       try {
-        const url = `${wsUrl}?device-id=${encodeURIComponent(deviceId)}&client-id=${encodeURIComponent(clientId)}`;
+        const sep = wsUrl.includes("?") ? "&" : "?";
+        const url = `${wsUrl}${sep}device-id=${encodeURIComponent(deviceId)}&client-id=${encodeURIComponent(clientId)}${token ? `&token=${encodeURIComponent(token)}` : ""}`;
         const ws = new WebSocket(url);
         let resolved = false;
 
@@ -606,20 +596,41 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
         }, 8000);
 
         ws.onopen = () => {
-          ws.send(JSON.stringify({ type: "listen", state: "detect", text }));
+          ws.send(JSON.stringify({
+            type: "hello",
+            version: 1,
+            transport: "websocket",
+            audio_params: {
+              format: "opus",
+              sample_rate: 16000,
+              channels: 1,
+              frame_duration: 60
+            }
+          }));
+
+          setTimeout(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: "listen",
+                state: "detect",
+                text
+              }));
+            }
+          }, 150);
         };
 
         ws.onmessage = (event) => {
+          if (typeof event.data !== "string") return;
           try {
             const msg = JSON.parse(event.data);
-            if (msg.type === "tts" && msg.text && !resolved) {
+            if ((msg.type === "tts" || msg.type === "llm") && msg.text && !resolved) {
               resolved = true;
               clearTimeout(timer);
               ws.close();
               resolve(`[happy] ${msg.text}`);
             }
           } catch {
-            // Bỏ qua frame nhị phân âm thanh nếu có
+            // Bỏ qua frame nhị phân hoặc dữ liệu không phải JSON
           }
         };
 
@@ -628,6 +639,14 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
             resolved = true;
             clearTimeout(timer);
             resolve("[sad] Không thể kết nối tới máy chủ Xiaozhi WebSocket.");
+          }
+        };
+
+        ws.onclose = (ev) => {
+          if (!resolved) {
+            resolved = true;
+            clearTimeout(timer);
+            resolve(`[sad] Kết nối Xiaozhi đã đóng (mã ${ev.code}).`);
           }
         };
       } catch {
@@ -650,10 +669,7 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     setMode("thinking");
 
     try {
-      // Kiểm tra lệnh cục bộ trước
       let rawReply = await handleLocalCommands(text);
-
-      // Nếu không phải lệnh cục bộ, gọi AI
       if (!rawReply) {
         rawReply = await queryAI(text);
       }
@@ -661,7 +677,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
       const { emotion, cleanText } = parseEmotionTag(rawReply);
       if (emotion) setEmotion(emotion);
 
-      // Lưu câu trả lời sạch vào lịch sử
       state.history.push({ role: "assistant", text: cleanText });
 
       appendMessage("assistant", cleanText);
@@ -682,7 +697,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     handleUserMessage(val);
   });
 
-  // Chạm vào khuôn mặt để đánh thức hoặc tương tác vui
   document.getElementById("face-stage").addEventListener("click", () => {
     if (state.mode === "sleeping") {
       setMode("idle");
@@ -723,7 +737,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     });
   }
 
-  // Khởi tạo UI danh sách nhạc ban đầu
   renderMusicUI({
     isPlaying: false,
     currentIndex: 0,
@@ -741,12 +754,10 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     nctPlayer.addAndPlayQuery(q);
   });
 
-  // Mở / Đóng Menu
   btnMenuEl.addEventListener("click", () => menuDrawerEl.classList.remove("hidden"));
   document.getElementById("btn-close-menu").addEventListener("click", () => menuDrawerEl.classList.add("hidden"));
   document.getElementById("drawer-backdrop").addEventListener("click", () => menuDrawerEl.classList.add("hidden"));
 
-  // Các nút tiện ích trong Menu
   document.getElementById("btn-toggle-sleep").addEventListener("click", () => {
     setMode(state.mode === "sleeping" ? "idle" : "sleeping");
     menuDrawerEl.classList.add("hidden");
@@ -772,7 +783,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     menuDrawerEl.classList.add("hidden");
   });
 
-  // Khóa PIN Quản trị viên
   document.getElementById("btn-admin-unlock").addEventListener("click", () => {
     const panel = document.getElementById("admin-panel");
     if (!panel.classList.contains("hidden")) {
@@ -792,7 +802,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     }
   });
 
-  // Bản đồ & Chỉ đường (Leaflet + Nominatim + OSRM)
   async function openMapModal(initialDestination = "") {
     menuDrawerEl.classList.add("hidden");
     mapModalEl.classList.remove("hidden");
@@ -823,7 +832,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     const origin = (await getUserLocation()) || { lat: 10.7769, lon: 106.7009 };
 
     try {
-      // Geocoding qua Nominatim OpenStreetMap
       const geoRes = await fetch(
         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(destinationText)}&limit=1`
       );
@@ -836,7 +844,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
       const destLat = parseFloat(geoData[0].lat);
       const destLon = parseFloat(geoData[0].lon);
 
-      // Tính đường qua OSRM
       const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destLon},${destLat}?overview=full&geometries=geojson`;
       const routeRes = await fetch(osrmUrl);
       const routeData = await routeRes.json();
@@ -873,7 +880,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     calculateRoute(document.getElementById("map-dest-input").value);
   });
 
-  // Cập nhật tên trợ lý lên giao diện
   document.title = `${HARDCODED_CONFIG.assistantName} - Desk Assistant`;
   document.getElementById("assistant-title-display").textContent = HARDCODED_CONFIG.assistantName;
   requestWakeLock();
