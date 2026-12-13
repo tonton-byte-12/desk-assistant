@@ -12,7 +12,8 @@ QUAN TRỌNG: Luôn bắt đầu mỗi câu trả lời bằng ĐÚNG MỘT th�
 [neutral], [happy], [sad], [angry], [surprised], [love], [confused]
 Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào?`,
 
-  provider: "gemini",
+  // Chuyển sang "groq" để chạy ngay trên web
+  provider: "groq",
 
   gemini: {
     apiKey: "AQ.Ab8RN6IsxWWRqPY85lXYBLEvIf2ymgxjfOYotyudtwMceAJAHw",
@@ -21,7 +22,7 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
   },
 
   groq: {
-    apiKey: "DIEN_GROQ_API_KEY_CUA_BAN_VAO_DAY",
+    apiKey: "Gsk_7QZOuhqdplw1nHC4dRClWGdyb3FYQ58tVUgBiCH8unjF6ZefzjQL",
     model: "llama-3.3-70b-versatile"
   },
 
@@ -422,7 +423,7 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
 
   /**
    * ============================================================================
-   * 5. TỰ CHỌN MODEL & GỌI AI API (GEMINI / GROQ / XIAOZHI)
+   * 5. TỰ CHỌN MODEL & GỌI AI API (GROQ / GEMINI / XIAOZHI)
    * ============================================================================
    */
   const GEMINI_MODEL_CANDIDATES = {
@@ -562,10 +563,6 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
 
     const provider = HARDCODED_CONFIG.provider;
 
-    if (provider === "gemini") {
-      return await queryGeminiWithAutoModel(userText, fullSystemPrompt, state.history);
-    }
-
     if (provider === "groq") {
       const { apiKey, model } = HARDCODED_CONFIG.groq;
       if (!apiKey || apiKey.includes("DIEN_GROQ")) {
@@ -594,9 +591,15 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
         })
       });
 
-      if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `Groq HTTP ${res.status}`);
+      }
       return data?.choices?.[0]?.message?.content || "[confused] Không có dữ liệu trả về.";
+    }
+
+    if (provider === "gemini") {
+      return await queryGeminiWithAutoModel(userText, fullSystemPrompt, state.history);
     }
 
     if (provider === "xiaozhi-ws") {
@@ -817,11 +820,11 @@ Ví dụ: [happy] Chào bạn! Hôm nay mình có thể giúp gì cho bạn nào
     const pin = prompt("Nhập mã PIN quản trị:");
     if (pin === HARDCODED_CONFIG.adminPin) {
       panel.classList.remove("hidden");
+      const activeModel = HARDCODED_CONFIG[HARDCODED_CONFIG.provider]?.model || "N/A";
       document.getElementById("admin-config-summary").textContent =
         `Trợ lý: ${HARDCODED_CONFIG.assistantName}\n` +
         `AI Provider: ${HARDCODED_CONFIG.provider}\n` +
-        `Model mặc định: ${HARDCODED_CONFIG.gemini.model} (Tự động chọn theo câu hỏi)\n` +
-        `Google Search: ${HARDCODED_CONFIG.gemini.enableGoogleSearch ? "Bật" : "Tắt"}`;
+        `Model: ${activeModel}`;
     } else if (pin !== null) {
       alert("Sai mã PIN!");
     }
